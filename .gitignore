@@ -1,5 +1,36 @@
-/dataset/dehkhoda
-/dataset/*.db
+# Python
 __pycache__/
-/dist
-*.log
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter & IDEs
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# Heavy model weights & generated audio
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.wav
+*.ogg
+*.mp3
+
+# Uncomment below if you prefer not to commit large local dictionary/spaCy binaries:
+# persian_diacritics/data/*.db
+# persian_diacritics/data/nlp_data
+# persian_diacritics/data/cfg

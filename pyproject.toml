@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "persian-diacritics"
+version = "1.2.0"
+description = "Persian text diacritization and TTS preprocessing with optional neural G2P (GGUF/Transformers) and English transliteration."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Your Name", email = "you@example.com" },
+]
+keywords = [
+    "persian",
+    "farsi",
+    "diacritics",
+    "eraab",
+    "tts",
+    "g2p",
+    "phonemizer",
+    "nlp",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Persian",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Text Processing :: Linguistic",
+]
+
+# Core package has zero required third-party dependencies.
+dependencies = []
+
+[project.optional-dependencies]
+english = [
+    "pronouncing>=0.2.0",
+]
+gguf = [
+    "llama-cpp-python>=0.2.90",
+    "huggingface_hub>=0.23.0",
+]
+transformers = [
+    "torch>=2.1.0",
+    "transformers>=4.40.0",
+]
+lexicon = [
+    "hazm",
+    "spacy",
+]
+dev = [
+    "pytest>=8.0",
+    "build>=1.2",
+]
+all = [
+    "pronouncing>=0.2.0",
+    "llama-cpp-python>=0.2.90",
+    "huggingface_hub>=0.23.0",
+    "torch>=2.1.0",
+    "transformers>=4.40.0",
+]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["persian_diacritics*"]
+
+[tool.setuptools.package-data]
+# Include JSON lexicons by default. Add "data/*.db", "data/cfg", "data/nlp_data"
+# if you want to bundle local dictionary/spaCy assets inside the wheel.
+persian_diacritics = [
+    "data/*.json",
+]

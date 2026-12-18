@@ -1,56 +1,189 @@
-# persian_phonemizer
-A tool for translating Persian text to IPA (International Phonetic Alphabet).
+# persian-diacritics
 
-In Persian, one written word can have different pronunciations and different meanings according to the pronunciation. 
-This library helps with disambiguation of such words.
+A lightweight, modular Python library for **Persian (Farsi) text diacritization (Eraab) and TTS preprocessing**.
 
-A few examples of use cases of this library are:
-* Input for TTS systems
-* Helping people in learning Persian
-* Adding pronunciation for Persian words in texts of other languages
+Designed specifically to prepare real-world Persian text for both **neural multilingual TTS engines** (which require natural Persian prosody without Arabic-like over-diacritization) and **traditional/educational pipelines** requiring full vowelization.
+
+## Features
+
+- **Dual Diacritization Backends**
+  - **`lexicon` (Default):** Zero-dependency fast pipeline using custom JSON lexicons, optional SQLite dictionaries (Moein/Dehkhoda), morphological splitting, and optional Hazm/spaCy integration.
+  - **`g2p` (Neural):** Context-aware homograph disambiguation and high-accuracy ezafe detection powered by [`mehdi-hf/persian-g2p-0.6b`](https://huggingface.co/mehdi-hf/persian-g2p-0.6b), aligned back onto the original Persian orthography via dynamic programming.
+- **GGUF & Transformers Support (`auto` / `cpu` / `gpu`)**
+  - Run quantized `.gguf` models (e.g., `Q6_K.gguf`) via `llama-cpp-python` without PyTorch, or load full HuggingFace models via `transformers`.
+  - Automatic GPU detection (`CUDA` / `MPS`) with seamless fallback to CPU, or explicit device selection.
+- **3 Diacritic Density Levels (`tts`, `ezafe`, `full`)**
+  - **`tts`:** Optimized for neural TTS — keeps syntactic ezafe, homographs, and tricky consonant clusters while stripping Arabic-triggering marks (`ّ`, `ْ`, redundant `وُ`).
+  - **`ezafe`:** Minimalist mode adding only syntactic ezafe markers and explicit user overrides.
+  - **`full`:** Full vowelization including short vowels, shadda, and ezafe.
+- **English-to-Persian Transliteration (`english_mode="transliterate"`)**
+  - Multi-layer conversion for embedded English words, brand names, and acronyms into TTS-friendly diacritized Persian (custom JSON lexicon → acronym spelling → optional CMUdict via `pronouncing` → rule-based G2P fallback).
+- **Number & Symbol Expansion**
+  - Converts ASCII, Persian (`۰-۹`), and Arabic-Indic integers, decimals, percentages, and common symbols into spoken Persian words.
+- **Strict Custom Override Priority**
+  - Entries in `data/eraab_lexicon.json`, `data/english_lexicon.json`, and runtime `tts_overrides` are always respected across all modes.
+
+---
 
 ## Installation
 
+### Core (zero external dependencies)
 ```bash
-pip install persian_phonemizer
+pip install -e .
 ```
 
-## Usage
+### With Quantized GGUF Backend + English CMUdict (Recommended for TTS)
+```bash
+pip install -e ".[gguf,english]"
+```
 
-Fast start:
+> **Note for NVIDIA GPU with GGUF:** Install a CUDA-enabled wheel of `llama-cpp-python`, for example (CUDA 12.4):
+> ```bash
+> pip install llama-cpp-python --force-reinstall --no-cache-dir --extra-index-url [https://abetlen.github.io/llama-cpp-python/whl/cu124](https://abetlen.github.io/llama-cpp-python/whl/cu124)
+> ```
 
+### With Full HuggingFace Transformers Backend
+```bash
+pip install -e ".[transformers,english]"
+```
+
+### With Lexicon NLP Enhancements (Hazm / spaCy)
+```bash
+pip install -e ".[lexicon]"
+```
+
+---
+
+## Quick Start
+
+### 1. Neural G2P Backend (GGUF — Recommended for Neural TTS)
 ```python
->>> from persian_phonemizer import Phonemizer
->>> phonemizer = Phonemizer()
->>> phonemizer.phonemize("آن مرد مرد.")
-'ʔɒːn mæɾd moɾd .'
->>> phonemizer.phonemize("دوچرخه جدید علی گم شد.")
-'dovtʃʰæɾxeje dʒædiːde ʔæliː ɡom ʃod .'
+from persian_diacritics import PersianDiacritizer
+
+text = "توجه ویژه‌ای به کلیدواژه‌های فرعی و نان تست (Google Keyword Planner) داشته باشید."
+
+with PersianDiacritizer(
+    backend="g2p",
+    g2p_model="models/persian-g2p-0.6b.Q6_K.gguf",
+    g2p_device="auto",             # "auto", "cpu", "gpu", "cuda", or "mps"
+    diacritic_level="tts",         # "tts", "ezafe", or "full"
+    english_mode="transliterate",  # "keep" or "transliterate"
+) as diacritizer:
+    print("Device:", diacritizer.g2p_backend.resolved_device)
+    print(diacritizer.phonemize(text))
 ```
 
-you can set the package to output Persian text with eraab instead of IPA:
-
+### 2. Download GGUF Directly from HuggingFace Hub
 ```python
->>> phonemizer = Phonemizer(output_format='eraab')
->>> phonemizer.phonemize("آن مرد مرد.")
-'آن مَرد مُرد .'
+with PersianDiacritizer(
+    backend="g2p",
+    g2p_model="mehdi-hf/persian-g2p-0.6b-GGUF",
+    g2p_gguf_file="persian-g2p-0.6b.Q6_K.gguf",
+    g2p_device="cpu",
+    english_mode="transliterate",
+) as diacritizer:
+    print(diacritizer.phonemize(text))
 ```
-## What's inside?
 
-- A database containing words, part-of-speech, pronunciation and meaning according to Moen dictionary
-    - script for parsing Dehkhoda dictionary is available in the dataset directory. Still, the results are not used in the package because some pronunciations are outdated and will do more harm than good.
-- A Part-of-Speech tagger and a Dependency Parser trained on [Universal Dependencies](https://universaldependencies.org/) dataset using [spaCy](https://spacy.io/)
-- A Grapheme to Phoneme model using a seq-to-seq neural network implemented in Pytorch. More info is provided in [g2p_fa](https://github.com/de-mh/g2p_fa) repo.
-These assets were created to be used in this repo but each one has the ability to be used separately.
+### 3. Full HuggingFace Transformers Model
+```python
+with PersianDiacritizer(
+    backend="g2p",
+    g2p_model="mehdi-hf/persian-g2p-0.6b",
+    g2p_device="gpu",
+    english_mode="transliterate",
+) as diacritizer:
+    print(diacritizer.phonemize(text))
+```
 
-## How does it work?
+### 4. Fast Lexicon Backend (No Neural Model Required)
+```python
+from persian_diacritics import PersianDiacritizer
 
-This package uses several approaches for finding the proper pronunciation. 
-1. Input text gets normalized and tokenized
-2. Root word for each word in input is calculated using a lemmatizer to cover complex verbs and nouns
-3. Each word is looked up for pronunciations in the database.
-    - If there is no pronunciation available, pronounce is predicted using [g2p_fa](https://github.com/de-mh/g2p_fa).
-    - If there is one pronunciation, that one is used.
-    - If there is more than one pronunciation, the correct one is chosen based on the Part-of-Speech tag for that word.
-4. Suffix and prefix pronunciations are added for each word
-5. Add `e` or `je` between words when needed using the dependency parser
+with PersianDiacritizer(
+    backend="lexicon",
+    diacritic_level="tts",
+    english_mode="transliterate",
+) as diacritizer:
+    print(diacritizer.phonemize("بیش از 22.5% کاربران از PDF و USB استفاده می‌کنند."))
+```
+
+---
+
+## Diacritic Levels Comparison
+
+| Feature | `"ezafe"` | `"tts"` (Default) | `"full"` |
+| :--- | :---: | :---: | :---: |
+| Syntactic Ezafe (`ِ`, `‌ی`, `یِ`) | Yes | Yes (clean) | Yes |
+| Homographs & tricky clusters (`تُست`, `گُل`, `فَرعی`) | No | Yes | Yes |
+| Full internal short vowels on common words | No | No | Yes |
+| Shadda (`ّ`) & Sukun (`ْ`) | Stripped | Stripped | Kept |
+| Custom `data/*.json` & `tts_overrides` | Always applied | Always applied | Always applied |
+
+---
+
+## Custom Pronunciations & Lexicons
+
+1. **Persian Lexicon (`persian_diacritics/data/eraab_lexicon.json`)**
+   Supports either a JSON array of diacritized words or an explicit `key: value` mapping:
+   ```json
+   {
+     "هدر": "هِدِر",
+     "هدرها": "هِدِرها",
+     "توجه": "توجه"
+   }
+   ```
+
+2. **English Transliteration Lexicon (`persian_diacritics/data/english_lexicon.json`)**
+   ```json
+   {
+     "google": "گوگِل",
+     "semrush": "سِمراش",
+     "ahrefs": "اِی اِچ رِفس",
+     "spotify": "اِسپاتیفای"
+   }
+   ```
+
+3. **Runtime Overrides**
+   ```python
+   diacritizer = PersianDiacritizer(
+       backend="g2p",
+       g2p_model="models/persian-g2p-0.6b.Q6_K.gguf",
+       tts_overrides={"فرعی": "فَرعی"},
+   )
+   ```
+
+---
+
+## Project Structure
+
+```text
+persian-diacritics/
+├── pyproject.toml
+├── MANIFEST.in
+├── README.md
+├── LICENSE
+└── persian_diacritics/
+    ├── __init__.py
+    ├── diacritizer.py      # Main PersianDiacritizer pipeline
+    ├── dicts.py            # Morphological, POS, spoken-heh, and symbol rules
+    ├── english.py          # Multi-layer English-to-Persian transliterator
+    ├── g2p_aligner.py      # DP Grapheme-Phoneme aligner (Repr. 1 -> Eraab)
+    ├── g2p_backend.py      # Unified GGUF (llama.cpp) & Transformers backend
+    ├── lexicon.py          # Custom JSON lexicon loader
+    ├── morphology.py       # Affix splitting with optional Hazm support
+    ├── utils.py            # Normalization, number-to-word expansion, SQLite DB
+    └── data/
+        ├── english_lexicon.json
+        └── eraab_lexicon.json
+```
+
+---
+
+## Acknowledgments
+
+- Neural G2P alignment is designed for [`mehdi-hf/persian-g2p-0.6b`](https://huggingface.co/mehdi-hf/persian-g2p-0.6b) (Repr. 1 phoneme notation).
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.

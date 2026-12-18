@@ -1,3 +1,11 @@
-spacy >= 3.3
-g2p_fa
+# Optional: quantized GGUF neural G2P backend (CPU/GPU)
+llama-cpp-python
+huggingface_hub
+
+# Optional: full HuggingFace Transformers backend (uncomment if needed)
+# torch>=2.1.0
+# transformers>=4.40.0
+
+# Optional: lexicon backend NLP enhancements (uncomment if needed)
 hazm
+spacy

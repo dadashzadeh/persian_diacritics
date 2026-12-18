@@ -1,0 +1,5 @@
+include README.md
+include LICENSE
+include pyproject.toml
+recursive-include persian_diacritics/data *.json
+global-exclude __pycache__ *.py[cod] *.gguf *.wav *.ogg
