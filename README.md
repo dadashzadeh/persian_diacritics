@@ -184,6 +184,35 @@ persian-diacritics/
 
 - Neural G2P alignment is designed for [`mehdi-hf/persian-g2p-0.6b`](https://huggingface.co/mehdi-hf/persian-g2p-0.6b) (Repr. 1 phoneme notation).
 
+## Additional Resources
+
+The following projects, datasets, and models provide
+additional resources for Persian text processing,
+grapheme-to-phoneme conversion (G2P), phonemization,
+and pronunciation disambiguation.
+
+These resources are independent projects and are not
+required dependencies of this repository.
+
+### Persian G2P Tools & Research
+
+- **[HomoRich – Persian Homograph Dataset](https://github.com/MahtaFetrat/HomoRich-G2P-Persian)**
+  A large-scale Persian sentence-level dataset for
+  G2P conversion, focusing on homograph disambiguation
+  and contextual pronunciation.
+
+- **[GE2PE – Persian Grapheme-to-Phoneme](https://github.com/Sharif-SLPL/GE2PE)**
+  A research project introducing context-based
+  Persian G2P models and datasets for pronunciation,
+  Ezafe detection, and homograph disambiguation.
+
+### Persian G2P Models
+
+- **[Persian G2P 0.6B – GGUF](https://huggingface.co/mradermacher/persian-g2p-0.6b-GGUF)**
+  Quantized versions of a Persian G2P language model,
+  suitable for local inference using GGUF-compatible
+  runtimes such as llama.cpp and Ollama.
+
 ## License
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
