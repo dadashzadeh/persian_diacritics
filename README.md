@@ -187,3 +187,16 @@ persian-diacritics/
 ## License
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+
+## Original Project & Attribution
+
+This project is forked from
+[de-mh/persian_phonemizer](https://github.com/de-mh/persian_phonemizer),
+originally developed by [Mohamadhosein Dehghani](https://github.com/de-mh).
+
+The original project is licensed under the MIT License.
+Its original copyright notice and license terms are preserved
+in this repository.
+
+This fork has been independently extended and maintained
+with additional features and modifications.
