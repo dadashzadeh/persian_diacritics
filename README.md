@@ -176,6 +176,7 @@ persian-diacritics/
     └── data/
         ├── english_lexicon.json
         └── eraab_lexicon.json
+        └── moen_parsed.db
 ```
 
 ---
