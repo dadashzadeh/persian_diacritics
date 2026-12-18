@@ -1,4 +1,4 @@
-# persian-diacritics
+# persian diacritics
 
 A lightweight, modular Python library for **Persian (Farsi) text diacritization (Eraab) and TTS preprocessing**.
 
