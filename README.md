@@ -181,6 +181,55 @@ persian-diacritics/
 
 ---
 
+## Choosing an Output Mode for Your TTS Model
+
+Before using this library, check what your TTS model actually expects as input.
+The answer decides which `diacritic_level` (or whether a phoneme output) you need.
+
+### Step 1: Find out what the model consumes
+
+| Where to look | What to look for | What it means |
+|---|---|---|
+| README / model card | `phonemizer`, `espeak-ng`, `G2P`, `IPA`, `misaki` | Model needs phoneme input |
+| `config.json` | `phoneme_type`, `phoneme_id_map`, `espeak.voice` | Model needs phoneme input (e.g. Piper / VITS) |
+| Token vocabulary (`vocab`, `tokens.txt`) | IPA symbols such as `ʃ`, `ʒ`, `ɒ`, `ɾ` | Phoneme input |
+| Token vocabulary | Persian/Arabic letters | Raw text (grapheme) input |
+| Inference code | `phonemize(`, `text_to_sequence`, `KPipeline` | A phonemizer runs before the model |
+| Runtime errors | `espeak not installed` | The model depends on an external phonemizer |
+
+### Step 2: Pick the matching pipeline
+
+| Model input | Recommended setup |
+|---|---|
+| Raw Persian text (multilingual neural TTS) | `backend="g2p"` or `"lexicon"`, `diacritic_level="tts"` |
+| Raw text, only ezafe needed | `diacritic_level="ezafe"` |
+| Educational / full vowelization | `diacritic_level="full"` |
+| IPA phonemes (Piper, Kokoro, StyleTTS2 style) | Use the G2P phoneme output (Repr. 1) and convert it to the model's own symbol set |
+
+### Step 3: Verify the model supports Persian sounds
+
+Open the model vocabulary and check for the Persian-specific phonemes:
+`ʃ` (ش), `ʒ` (ژ), `x` (خ), `q` / `ɢ` (ق/غ), `ɒ` (آ), `tʃ` (چ).
+If they are missing, the model cannot speak Persian correctly, even with a perfect G2P front end.
+
+### Common pitfalls
+
+- **Symbol mismatch:** a model trained on espeak-style IPA will not understand another notation.
+  Convert Repr. 1 to IPA first, then remove or map symbols that are not in the model vocabulary.
+- **espeak-ng format:** espeak-ng accepts only its own IPA dialect, not arbitrary IPA strings.
+- **Grapheme-only models:** these learn pronunciation from raw text, so wrong readings are hard to fix.
+  Diacritics, ezafe markers and custom lexicons (`tts_overrides`) are the practical way to correct them.
+- **Latin words in Persian text:** G2P models trained on Persian will guess their pronunciation badly.
+  Use `english_mode="transliterate"` so words like `SEO` become Persian spellings before G2P.
+
+### Quick decision guide
+
+1. Does the model vocabulary contain IPA symbols? Use phoneme output.
+2. Does it contain only letters? Use `tts` or `ezafe` diacritics.
+3. Unsure? Test `tts` first, then compare with `ezafe` and `full` on homographs like `گُل` / `گِل`.
+
+---
+
 ## Acknowledgments
 
 - Neural G2P alignment is designed for [`mehdi-hf/persian-g2p-0.6b`](https://huggingface.co/mehdi-hf/persian-g2p-0.6b) (Repr. 1 phoneme notation).
